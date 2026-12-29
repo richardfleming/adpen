@@ -1,14 +1,17 @@
-# Active Directory Password Expiry Notifier (`ADPEN`) `v2.0.0`
+# Active Directory Password Expiry Notifier (ADPEN) v2.0.0-alpha.1
 
-`ADPEN` (`v2.0.0`) is an Authenticode-signable, multi-edition PowerShell module (`Windows PowerShell 5.1` Desktop and `PowerShell 7+` Core) for enterprise Active Directory and Hybrid Microsoft Entra ID environments. It evaluates Domain Controller-constructed `msDS-UserPasswordExpiryTimeComputed` attributes over Kerberos-signed/sealed ADWS (`TCP 9389`), honours Fine-Grained Password Policies (`msDS-ResultantPSO`) and `[MS-ADTS]` §3.1.1.4.5.33 sentinel rules, tracks milestone notifications idempotently in an atomic JSON ledger, and delivers notifications via **Microsoft Graph (`sendMail`)**, **MailKit**, or internal Kerberos SMTP relays.
+> [!WARNING]
+> **Alpha Pre-Release Status (`v2.0.0-alpha.1`):**
+> - **Recommended Production Release:** **[`v1.1.0` (Latest Stable Release)](https://github.com/richardfleming/adpen/releases/latest)** remains the recommended stable release (hardened standalone `adpen.ps1`).
+> - **`v2.0.0-alpha.1` (`master`) is an alpha pre-release:** Although verified by `PSScriptAnalyzer` and `32/32` automated unit and loopback integration tests on both Windows PowerShell `5.1` and PowerShell `7+`, **it has not yet been field-tested against a live Active Directory Domain Controller or Exchange Online tenant**. Always validate thoroughly in a non-production lab using `Test-ADPENConfiguration`, `Get-ADExpiringUser`, and `Invoke-ADPasswordExpiryNotifier -WhatIf` before any production rollout.
 
-> [!NOTE]
-> **Looking for the standalone `v1` single-script edition?**
-> The hardened standalone `adpen.ps1` release remains permanently available at tag [`v1.1.0`](https://github.com/richardfleming/adpen/releases/tag/v1.1.0). See [CHANGELOG.md](CHANGELOG.md) for migration details.
+`ADPEN` (`v2.0.0-alpha.1`) is an Authenticode-signable, multi-edition PowerShell module (`Windows PowerShell 5.1` Desktop and `PowerShell 7+` Core) for enterprise Active Directory and Hybrid Microsoft Entra ID environments. It evaluates Domain Controller-constructed `msDS-UserPasswordExpiryTimeComputed` attributes over Kerberos-signed/sealed ADWS (`TCP 9389`), honours Fine-Grained Password Policies (`msDS-ResultantPSO`) and `[MS-ADTS]` §3.1.1.4.5.33 sentinel rules, tracks milestone notifications idempotently in an atomic JSON ledger, and delivers notifications via **Microsoft Graph (`sendMail`)**, **MailKit**, or internal Kerberos SMTP relays. See [CHANGELOG.md](CHANGELOG.md) for `v1.1.0` to `v2.0.0-alpha.1` migration details.
+
+---
 
 > [!IMPORTANT]
 > **Policy Guidance (NIST SP 800-63B-4 & Microsoft Security Baselines):**
-> Modern identity standards—including **NIST SP 800-63B-4** (Final, July 2025, §3.1.1.2, which mandates that verifiers *SHALL NOT* require periodic rotation of uncompromised passwords) and **Microsoft Windows Security Baselines**—favour phishing-resistant MFA, banned-password protection, and breach-driven resets over arbitrary password aging. `ADPEN v2.0.0` is engineered as an operational lockout-prevention control for organizations bound by external regulatory or contractual mandates, targeted Fine-Grained Password Policies, or phased cloud transitions where `MaximumPasswordAge` remains enforced. See [docs/hybrid-entra-and-nist.md](docs/hybrid-entra-and-nist.md).
+> Modern identity standards—including **NIST SP 800-63B-4** (Final, July 2025, §3.1.1.2, which mandates that verifiers *SHALL NOT* require periodic rotation of uncompromised passwords) and **Microsoft Windows Security Baselines**—favour phishing-resistant MFA, banned-password protection, and breach-driven resets over arbitrary password aging. `ADPEN v2.0` is engineered as an operational lockout-prevention control for organizations bound by external regulatory or contractual mandates, targeted Fine-Grained Password Policies, or phased cloud transitions where `MaximumPasswordAge` remains enforced. See [docs/hybrid-entra-and-nist.md](docs/hybrid-entra-and-nist.md).
 
 ---
 

@@ -130,6 +130,7 @@ Describe 'Repository Hygiene, Pure ASCII & AST Security Gate' {
     It 'exports the exact five public cmdlets declared in ADPEN.psd1' {
         $manifest = Test-ModuleManifest -Path $script:ManifestPath -ErrorAction Stop
         $manifest.Version.ToString() | Should -Be '2.0.0'
+        $manifest.PrivateData.PSData.Prerelease | Should -Be 'alpha1'
         $exported = @($manifest.ExportedFunctions.Keys | Sort-Object)
         $expected = @(
             'Get-ADExpiringUser',

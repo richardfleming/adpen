@@ -33,6 +33,7 @@
             )
             LicenseUri = 'https://github.com/richardfleming/adpen/blob/master/LICENSE'
             ProjectUri = 'https://github.com/richardfleming/adpen'
+            Prerelease = 'alpha1'
         }
     }
 }

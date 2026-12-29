@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [2.0.0] - 2026-12-29
+## [2.0.0-alpha.1] - 2026-12-29 (Alpha Pre-Release -- Unverified in Live AD)
+
+> **Pre-Release Notice:** `v1.1.0` remains the latest stable release. `v2.0.0-alpha.1` has been verified against `PSScriptAnalyzer` and automated Pester unit and loopback integration suites on Windows PowerShell `5.1` and PowerShell `7+`, but has not yet been validated against a live Active Directory Domain Controller or Exchange Online tenant.
 
 ### Breaking Changes & Migration from `v1.1.0`
 - **Multi-Edition PowerShell Module Layout:** Replaced root `adpen.ps1`, root `config.example.psd1`, and root `Templates/` with an installable PowerShell module (`src/ADPEN/ADPEN.psd1`, compatible with both Windows PowerShell `5.1` Desktop and PowerShell `7+` Core) and externalized template/config assets under `config/`. Users who require the standalone single-script architecture can continue pinning tag [`v1.1.0`](https://github.com/richardfleming/adpen/releases/tag/v1.1.0).
