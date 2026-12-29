@@ -1,8 +1,20 @@
-# Site-specific configuration and secrets (never commit)
+# Site-specific configuration, certificates, and runtime state (never commit)
 config.psd1
+config/config.psd1
 *.local.psd1
 *.clixml
 *.pfx
+*.cer
+*.key
+ledger.json
+ledger.json.tmp
+*.jsonl
+
+# Dynamically downloaded MailKit/MimeKit NuGet assemblies and test outputs
+lib/
+src/ADPEN/lib/
+TestResults*.xml
+test-results*.xml
 
 # Wrapper scripts and runtime logs
 *.bat

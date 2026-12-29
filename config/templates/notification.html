@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>$EMAIL_SUBJECT$</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg-canvas: #f3f4f6;
+            --bg-card: #ffffff;
+            --bg-callout: #eff6ff;
+            --bg-footer: #f9fafb;
+            --border-card: #d1d5db;
+            --border-callout: #3b82f6;
+            --text-primary: #111827;
+            --text-secondary: #374151;
+            --text-muted: #6b7280;
+            --link-colour: #1d4ed8;
+            --code-bg: #e5e7eb;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-canvas: #0f172a;
+                --bg-card: #1e293b;
+                --bg-callout: #172554;
+                --bg-footer: #0f172a;
+                --border-card: #334155;
+                --border-callout: #60a5fa;
+                --text-primary: #f8fafc;
+                --text-secondary: #cbd5e1;
+                --text-muted: #94a3b8;
+                --link-colour: #93c5fd;
+                --code-bg: #334155;
+            }
+            body, .canvas-wrap {
+                background-color: #0f172a !important;
+                color: #f8fafc !important;
+            }
+            .card {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+            }
+            .callout {
+                background-color: #172554 !important;
+                border-left-color: #60a5fa !important;
+            }
+            .card-footer {
+                background-color: #0f172a !important;
+                border-top-color: #334155 !important;
+            }
+            h1, h2, strong {
+                color: #f8fafc !important;
+            }
+            p, li {
+                color: #cbd5e1 !important;
+            }
+            code {
+                background-color: #334155 !important;
+                color: #f8fafc !important;
+            }
+            a {
+                color: #93c5fd !important;
+            }
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f3f4f6;
+            background-color: var(--bg-canvas);
+            color: #111827;
+            color: var(--text-primary);
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+            -webkit-text-size-adjust: 100%;
+        }
+        .canvas-wrap {
+            width: 100%;
+            padding: 24px 12px;
+            box-sizing: border-box;
+        }
+        .card {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            background-color: var(--bg-card);
+            border: 1px solid #d1d5db;
+            border-color: var(--border-card);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 20px 28px 0 28px;
+        }
+        .card-header img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border: 0;
+        }
+        .card-body {
+            padding: 24px 28px;
+        }
+        h1 {
+            margin: 0 0 16px 0;
+            font-size: 22px;
+            line-height: 1.3;
+            color: #111827;
+            color: var(--text-primary);
+        }
+        h2 {
+            margin: 24px 0 10px 0;
+            font-size: 17px;
+            line-height: 1.35;
+            color: #111827;
+            color: var(--text-primary);
+        }
+        p {
+            margin: 0 0 14px 0;
+            color: #374151;
+            color: var(--text-secondary);
+        }
+        ol, ul {
+            margin: 8px 0 16px 0;
+            padding-left: 22px;
+            color: #374151;
+            color: var(--text-secondary);
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        .callout {
+            margin: 16px 0 20px 0;
+            padding: 14px 16px;
+            background-color: #eff6ff;
+            background-color: var(--bg-callout);
+            border-left: 4px solid #3b82f6;
+            border-left-color: var(--border-callout);
+            border-radius: 4px;
+        }
+        .account-meta {
+            font-size: 13px;
+            color: #6b7280;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background-color: #e5e7eb;
+            background-color: var(--code-bg);
+        }
+        a {
+            color: #1d4ed8;
+            color: var(--link-colour);
+        }
+        .card-footer {
+            padding: 16px 28px;
+            background-color: #f9fafb;
+            background-color: var(--bg-footer);
+            border-top: 1px solid #d1d5db;
+            border-top-color: var(--border-card);
+            font-size: 12px;
+            color: #6b7280;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas-wrap">
+        <div class="card" role="article" aria-label="$EMAIL_SUBJECT$">
+            $LOGO_BLOCK$
+            <div class="card-body">
+                <h1>Attention $DISPLAY_NAME$</h1>
+                <div class="callout">
+                    <div>Your Active Directory password $EXPIRE_TEXT$ <strong>$EXPIRE_TIME$</strong>.</div>
+                    <div class="account-meta">Account: <code>$ACCOUNT_IDENTIFIER$</code>$PSO_SUFFIX$</div>
+                </div>
+                <p>To prevent sign-in interruptions across corporate workstations, VPN, and directory-integrated services, please update your password promptly.</p>
+
+                <h2>How to Update Your Password</h2>
+                $REMEDIATION_HTML$
+
+                <h2>Need Assistance?</h2>
+                $SUPPORT_HTML$
+            </div>
+            <div class="card-footer">
+                Sent automatically by $BOT_NAME$. Please do not reply directly to this automated notification.
+            </div>
+        </div>
+    </div>
+</body>
+</html>

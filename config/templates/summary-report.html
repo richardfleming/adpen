@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title>$EMAIL_SUBJECT$</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg-canvas: #f3f4f6;
+            --bg-card: #ffffff;
+            --bg-footer: #f9fafb;
+            --bg-th: #f3f4f6;
+            --border-card: #d1d5db;
+            --text-primary: #111827;
+            --text-secondary: #374151;
+            --text-muted: #6b7280;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-canvas: #0f172a;
+                --bg-card: #1e293b;
+                --bg-footer: #0f172a;
+                --bg-th: #334155;
+                --border-card: #334155;
+                --text-primary: #f8fafc;
+                --text-secondary: #cbd5e1;
+                --text-muted: #94a3b8;
+            }
+            body, .canvas-wrap {
+                background-color: #0f172a !important;
+                color: #f8fafc !important;
+            }
+            .card {
+                background-color: #1e293b !important;
+                border-color: #334155 !important;
+            }
+            .report-table th {
+                background-color: #334155 !important;
+                color: #f8fafc !important;
+                border-color: #475569 !important;
+            }
+            .report-table td {
+                color: #cbd5e1 !important;
+                border-color: #334155 !important;
+            }
+            .card-footer {
+                background-color: #0f172a !important;
+                border-top-color: #334155 !important;
+            }
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f3f4f6;
+            background-color: var(--bg-canvas);
+            color: #111827;
+            color: var(--text-primary);
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .canvas-wrap {
+            width: 100%;
+            padding: 24px 12px;
+            box-sizing: border-box;
+        }
+        .card {
+            max-width: 680px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            background-color: var(--bg-card);
+            border: 1px solid #d1d5db;
+            border-color: var(--border-card);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 20px 28px 0 28px;
+        }
+        .card-header img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border: 0;
+        }
+        .card-body {
+            padding: 24px 28px;
+        }
+        h1 {
+            margin: 0 0 8px 0;
+            font-size: 21px;
+            color: #111827;
+            color: var(--text-primary);
+        }
+        h2 {
+            margin: 22px 0 10px 0;
+            font-size: 16px;
+            color: #111827;
+            color: var(--text-primary);
+        }
+        p {
+            margin: 0 0 14px 0;
+            color: #374151;
+            color: var(--text-secondary);
+        }
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 16px;
+        }
+        .report-table th,
+        .report-table td {
+            text-align: left;
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-color: var(--border-card);
+        }
+        .report-table th {
+            background-color: #f3f4f6;
+            background-color: var(--bg-th);
+            font-weight: 600;
+        }
+        .empty-row td {
+            color: #6b7280;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        .card-footer {
+            padding: 16px 28px;
+            background-color: #f9fafb;
+            background-color: var(--bg-footer);
+            border-top: 1px solid #d1d5db;
+            border-top-color: var(--border-card);
+            font-size: 12px;
+            color: #6b7280;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas-wrap">
+        <div class="card" role="article" aria-label="$EMAIL_SUBJECT$">
+            $LOGO_BLOCK$
+            <div class="card-body">
+                <h1>Password Expiration Operational Summary</h1>
+                <p>Generated on $REPORT_GENERATED_UTC$ (total notifications sent this run: <strong>$TOTAL_SENT$</strong>).</p>
+
+                <h2>Expired Accounts Within Notification Window</h2>
+                <table id="expired-users" class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            <th>Domain</th>
+                            <th>Expired On</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        $EXPIRED_PASSWORDS$
+                    </tbody>
+                </table>
+
+                <h2>Expiring Within 24 Hours</h2>
+                <table id="expiring-today" class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            <th>Domain</th>
+                            <th>Expires At</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        $EXPIRING_TODAY$
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">
+                Sent automatically by $BOT_NAME$.
+            </div>
+        </div>
+    </div>
+</body>
+</html>
