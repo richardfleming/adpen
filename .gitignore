@@ -1,3 +1,15 @@
+# Site-specific configuration and secrets (never commit)
+config.psd1
+*.local.psd1
+*.clixml
+*.pfx
+
+# Wrapper scripts and runtime logs
+*.bat
+*.cmd
+*.log
+
+# OS metadata
 .DS_Store
 .DS_Store?
 ._*
