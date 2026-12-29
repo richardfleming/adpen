@@ -1,116 +1,95 @@
-# Active Directory Password Expiry Notifier (`ADPEN`)
+# Active Directory Password Expiry Notifier (`ADPEN`) `v2.0.0`
 
-`ADPEN` (`v1.1.0`) queries Active Directory over Kerberos-signed/sealed Active Directory Web Services (`ADWS`, TCP `9389`) to identify enabled user accounts whose passwords will expire soon or have recently expired. It evaluates each user's Domain Controller-computed `msDS-UserPasswordExpiryTimeComputed` attribute—automatically honoring Fine-Grained Password Policies (PSOs), `PasswordNeverExpires`, and `[MS-ADTS]` §3.1.1.4.5.33 sentinel values—and delivers multipart (`text/plain` + `text/html`) email notifications along with an optional daily Helpdesk summary report.
+`ADPEN` (`v2.0.0`) is an Authenticode-signable, multi-edition PowerShell module (`Windows PowerShell 5.1` Desktop and `PowerShell 7+` Core) for enterprise Active Directory and Hybrid Microsoft Entra ID environments. It evaluates Domain Controller-constructed `msDS-UserPasswordExpiryTimeComputed` attributes over Kerberos-signed/sealed ADWS (`TCP 9389`), honours Fine-Grained Password Policies (`msDS-ResultantPSO`) and `[MS-ADTS]` §3.1.1.4.5.33 sentinel rules, tracks milestone notifications idempotently in an atomic JSON ledger, and delivers notifications via **Microsoft Graph (`sendMail`)**, **MailKit**, or internal Kerberos SMTP relays.
+
+> [!NOTE]
+> **Looking for the standalone `v1` single-script edition?**
+> The hardened standalone `adpen.ps1` release remains permanently available at tag [`v1.1.0`](https://github.com/richardfleming/adpen/releases/tag/v1.1.0). See [CHANGELOG.md](CHANGELOG.md) for migration details.
+
+> [!IMPORTANT]
+> **Policy Guidance (NIST SP 800-63B-4 & Microsoft Security Baselines):**
+> Modern identity standards—including **NIST SP 800-63B-4** (Final, July 2025, §3.1.1.2, which mandates that verifiers *SHALL NOT* require periodic rotation of uncompromised passwords) and **Microsoft Windows Security Baselines**—favour phishing-resistant MFA, banned-password protection, and breach-driven resets over arbitrary password aging. `ADPEN v2.0.0` is engineered as an operational lockout-prevention control for organizations bound by external regulatory or contractual mandates, targeted Fine-Grained Password Policies, or phased cloud transitions where `MaximumPasswordAge` remains enforced. See [docs/hybrid-entra-and-nist.md](docs/hybrid-entra-and-nist.md).
 
 ---
 
-## Security & Tier-0 Deployment Guidance
+## Key Capabilities in `v2.0.0`
 
-> **IMPORTANT — Do NOT Run on a Domain Controller:**
-> Reading Active Directory password expiration attributes requires standard read-only domain permissions. **Never deploy or schedule `adpen.ps1` on a Tier-0 Domain Controller.** Run it on a dedicated Tier-1/Tier-2 member server or management host with `RSAT-AD-PowerShell` installed, executing under a least-privilege Group Managed Service Account (`EXAMPLE\svc-adpen$`).
-
-1. **Immutable Signed Script + External Datafile:** Site configuration lives in `config.psd1` (parsed safely via `Import-PowerShellDataFile`, which prohibits arbitrary code execution). `adpen.ps1` never needs inline edits, preserving its Authenticode signature under `-ExecutionPolicy AllSigned`.
-2. **Direct PowerShell Scheduled Task (No `.bat` / `.cmd` Wrappers):** Invoke `powershell.exe` directly from Windows Task Scheduler rather than wrapping execution in mutable batch scripts.
-3. **Directory ACLs:** Restrict write permissions on the installation directory (for example, `C:\Program Files\ADPEN`) and `Templates\` strictly to `SYSTEM` and `Administrators`, granting `EXAMPLE\svc-adpen$` read-only access. Symlinks and NTFS reparse points inside `Templates\` are rejected at runtime.
+- **Multi-Edition PowerShell Module (`5.1` + `7+`):** Composable, testable cmdlets (`Get-ADExpiringUser`, `Invoke-ADPasswordExpiryNotifier`, `Test-ADPENConfiguration`, `Register-ADPENScheduledTask`, `Install-ADPENMailKit`) with strict separation between immutable signed module code (`C:\Program Files\WindowsPowerShell\Modules\ADPEN`) and mutable configuration/state (`C:\ProgramData\ADPEN`).
+- **January 2027 Exchange Online Ready (`Graph` Default Transport):** Zero-dependency RS256 X.509 client-assertion JWT signing against Microsoft Graph `POST /v1.0/users/{id}/sendMail`, paired with **Exchange Online RBAC for Applications** (`Application Mail.Send` scoped to a single sender mailbox) and automatic HTTP `429` `Retry-After` backoff. Also supports SHA-256-verified **MailKit** (`StartTls` / `XOAUTH2`) and pooled **`.NET SmtpClient`** for air-gapped relays.
+- **Milestone Cadence & Atomic Idempotency Ledger:** Sends targeted reminders at discrete milestones (`14, 7, 3, 1` days plus `< 24h` expiry day) keyed by immutable `ObjectGUID + pwdLastSet` in `ledger.json`, guarded by a named OS mutex (`Global\ADPEN_ExecutionLock`). Safe to run hourly or retry after host reboots without duplicate emails; resets automatically as soon as a user updates their password.
+- **gMSA-Native Zero-Secret Operations:** Designed to run on a dedicated Tier-1/Tier-2 member server under a read-only Group Managed Service Account (`EXAMPLE\svc-adpen$`) using machine-store certificates (`Cert:\LocalMachine\My\<Thumbprint>`)—never on a Domain Controller and without user-profile DPAPI dependencies.
+- **Anti-Phishing Defaults & Optional S/MIME Signing:** Defaults to `LinkFreeInstructions` (zero clickable hyperlinks in password notices) with modern responsive HTML5 + Dark Mode templates and optional cryptographic PKCS#7 **S/MIME signing**.
+- **Structured SIEM Observability:** Emits structured run and per-user telemetry to **Windows Event Log** and/or **JSONL** (`audit.jsonl`) by default, keeping cleartext Helpdesk roster emails disabled unless explicitly enabled.
 
 ---
 
 ## Quick Start
 
-1. **Install Prerequisites on a Member Server:**
+1. **Install Prerequisites on a Dedicated Member Server (Never a Domain Controller):**
    ```powershell
    Install-WindowsFeature -Name RSAT-AD-PowerShell
    ```
-2. **Stage Files & Create `config.psd1`:**
-   Clone or copy this repository to `C:\Program Files\ADPEN`, then copy `config.example.psd1` to `config.psd1` (`config.psd1` is excluded via `.gitignore`):
+2. **Stage the Module & Site Configuration:**
    ```powershell
-   Copy-Item -LiteralPath 'C:\Program Files\ADPEN\config.example.psd1' `
-             -Destination 'C:\Program Files\ADPEN\config.psd1'
-   ```
-3. **Customize Branding & Settings:**
-   - Edit `C:\Program Files\ADPEN\config.psd1` for your environment (`SmtpServer`, sender/contact/report addresses, thresholds).
-   - Optionally replace `Templates\logo.png` with your organization's PNG banner (`600px` wide; must be a regular file, not a symlink).
-4. **Verify Offline with `-WhatIf`:**
-   `-WhatIf` evaluates Active Directory queries, policy windows, and circuit breakers completely offline without opening any SMTP connection:
-   ```powershell
-   .\adpen.ps1 -WhatIf
-   .\adpen.ps1 -TestSamAccountName 'jexample' -TestRecipientAddress 'jexample@example.com' -WhatIf
-   ```
-5. **Send a Live Single-User Test:**
-   Keep `TestMode = $true` (or pass `-TestSamAccountName` and `-TestRecipientAddress`), run `.\adpen.ps1`, and confirm delivery and formatting. Once verified, set `TestMode = $false` in `config.psd1`.
-6. **Sign `adpen.ps1` for `AllSigned` Execution:**
-   Sign `adpen.ps1` with your enterprise code-signing certificate (see [about_Signing](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_signing)):
-   ```powershell
-   $cert = Get-ChildItem -Path Cert:\CurrentUser\My -CodeSigningCert | Select-Object -First 1
-   Set-AuthenticodeSignature -FilePath 'C:\Program Files\ADPEN\adpen.ps1' -Certificate $cert
-   ```
-7. **Register the Scheduled Task under a Read-Only gMSA:**
-   ```powershell
-   $action = New-ScheduledTaskAction `
-       -Execute 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' `
-       -Argument '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy AllSigned -File "C:\Program Files\ADPEN\adpen.ps1"' `
-       -WorkingDirectory 'C:\Program Files\ADPEN'
+   # Copy module to system module path
+   $modDest = 'C:\Program Files\WindowsPowerShell\Modules\ADPEN\2.0.0'
+   New-Item -ItemType Directory -Path $modDest -Force | Out-Null
+   Copy-Item -Path '.\src\ADPEN\*' -Destination $modDest -Recurse -Force
 
-   $trigger = New-ScheduledTaskTrigger -Daily -At '08:00AM'
+   # Stage mutable configuration and templates under ProgramData
+   New-Item -ItemType Directory -Path 'C:\ProgramData\ADPEN\templates' -Force | Out-Null
+   Copy-Item -LiteralPath '.\config\config.example.psd1' -Destination 'C:\ProgramData\ADPEN\config.psd1'
+   Copy-Item -Path '.\config\templates\*' -Destination 'C:\ProgramData\ADPEN\templates' -Force
+   ```
+3. **Configure Transport & Validate Pre-Flight Readiness:**
+   Edit `C:\ProgramData\ADPEN\config.psd1` (setting `Templates.TemplateDirectory = 'C:\ProgramData\ADPEN\templates'` and your `Transport` settings), then run:
+   ```powershell
+   Import-Module ADPEN
+   Test-ADPENConfiguration -ConfigPath 'C:\ProgramData\ADPEN\config.psd1' -ThrowOnFailure
+   ```
+4. **Audit Expiring Accounts Interactively (Read-Only):**
+   ```powershell
+   Get-ADExpiringUser -ConfigPath 'C:\ProgramData\ADPEN\config.psd1' |
+       Format-Table Domain, SamAccountName, Status, DaysRemaining, ExpiresUtc, ResultantPSO
+   ```
+5. **Perform a Dry Run (`-WhatIf`), Sign Module Files & Register the gMSA Scheduled Task:**
+   ```powershell
+   Invoke-ADPasswordExpiryNotifier -ConfigPath 'C:\ProgramData\ADPEN\config.psd1' -WhatIf
 
-   $principal = New-ScheduledTaskPrincipal `
-       -UserId 'EXAMPLE\svc-adpen$' `
-       -LogonType Password `
-       -RunLevel LeastPrivilege
-
-   Register-ScheduledTask `
-       -TaskName 'ADPEN Password Expiry Notifier' `
-       -Action $action `
-       -Trigger $trigger `
-       -Principal $principal `
-       -Description 'Sends daily Active Directory password expiry notifications.'
+   Register-ADPENScheduledTask `
+       -ServiceAccount 'EXAMPLE\svc-adpen$' `
+       -ConfigPath 'C:\ProgramData\ADPEN\config.psd1'
    ```
 
 ---
 
-## Command-Line Parameters
+## Exported Cmdlets
 
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `-ConfigPath` | `string` | `$PSScriptRoot\config.psd1` | Path to the `.psd1` configuration file. |
-| `-TestSamAccountName` | `string` | *(none)* | Scopes the AD LDAP filter to `(sAMAccountName=<escaped>)` for single-account testing. |
-| `-TestRecipientAddress` | `string` | *(none)* | Redirects outbound user and report emails to the specified test address. |
-| `-WhatIf` | `switch` | `$false` | Simulates candidate matching and mail generation without opening any SMTP connection. |
-| `-Confirm` | `switch` | `$false` | Prompts for confirmation before sending each email. |
-
----
-
-## Configuration Reference (`config.psd1`)
-
-| Key | Default in `config.example.psd1` | Description |
-|---|---|---|
-| `PwdNotificationStartInDays` | `15` | Days prior to password expiration to begin notifying users (`>= 0`). |
-| `MaxExpiredDaysToNotify` | `7` | Maximum days *after* expiration to continue notifying users (`0` disables post-expiry user emails while still warning pre-expiry). |
-| `MaxNotificationsPerRun` | `250` | Safety circuit breaker: aborts the run before sending any mail if matched candidates exceed this count. |
-| `ReportsEnabled` | `$true` | Enables daily Helpdesk summary report when at least one user is expired or expiring within 24 hours. |
-| `SearchBase` | `''` | Optional OU Distinguished Name (e.g., `'OU=Users,DC=example,DC=com'`) to scope user discovery. |
-| `SmtpServer` | `'mailserver.example.com'` | FQDN of the outbound SMTP server. |
-| `SmtpPort` | `587` | TCP port for SMTP submission (`587` recommended for STARTTLS). |
-| `SmtpEnableSsl` | `$true` | Enables STARTTLS / TLS encryption on the SMTP connection. |
-| `SmtpUseDefaultCredentials` | `$false` | Uses the process identity's Kerberos/Windows credentials (set `$true` for authenticated gMSA internal relays). |
-| `EmailContactAddress` | `'support@example.com'` | Support email address linked in user notifications. |
-| `EmailContactDisplayName` | `'IS Support'` | Display text for the support link in user notifications. |
-| `EmailContactSubject` | `'Password Assistance Request'` | Pre-populated `mailto:` subject line (URI-encoded automatically). |
-| `EmailReportAddress` | `'helpdesk@example.com'` | Recipient email address for the administrator summary report. |
-| `EmailReportDisplayName` | `'IS Helpdesk'` | Display name for the administrator summary report recipient. |
-| `EmailReportSubjectPrefix` | `'Report of expired/expiring users for'` | Subject prefix for the summary report (`YYYY-MM-DD` is appended). |
-| `EmailFromAddress` | `'no-reply@example.com'` | `From` header address for outbound emails. |
-| `EmailFromDisplayName` | `'Automated Password Expiry Notifier'` | `From` display name and footer bot attribution. |
-| `EmailExempt` | `@()` | Array of `sAMAccountName` strings exempt from notifications (case-insensitive). |
-| `TestMode` | `$true` | Scopes AD queries to `TestSamAccountName` or `TestDisplayName` and redirects user emails to `TestAddress`. |
-| `TestAddress` | `'jexample@example.com'` | Recipient address used when `TestMode = $true`. |
-| `TestSamAccountName` | `''` | Preferred exact `sAMAccountName` filter when `TestMode = $true`. |
-| `TestDisplayName` | `'John Example'` | Fallback exact `displayName` filter when `TestMode = $true` and `TestSamAccountName` is empty. |
+| Cmdlet | Purpose |
+|---|---|
+| `Get-ADExpiringUser` | Read-only Active Directory discovery cmdlet returning `ADPEN.ExpiringUser` objects across the current domain, explicit domain FQDNs, or an entire AD forest. |
+| `Invoke-ADPasswordExpiryNotifier` | Primary orchestrator supporting `-WhatIf` / `-Confirm`, named mutex locking, atomic `ledger.json` milestone tracking, count & domain-percentage (`15%`) circuit breakers, and multi-provider delivery. |
+| `Test-ADPENConfiguration` | Pre-flight validator inspecting `.psd1` schema rules, symlink/reparse-point safety, ledger directory readiness, X.509 private-key access, and AD domain resolution. |
+| `Register-ADPENScheduledTask` | Registers `\ADPEN\DailyPasswordExpiryCheck` under `EXAMPLE\svc-adpen$` (`-LogonType Password -RunLevel LeastPrivilege`) with `-ExecutionPolicy AllSigned` and zero `.bat` wrappers. |
+| `Install-ADPENMailKit` | Optional helper that downloads NuGet `MailKit`/`MimeKit` archives over HTTPS and verifies pinned SHA-256 digests before extracting `net48` and `net8.0` assemblies. |
 
 ---
 
-## References
+## Architecture & Operations Guides
 
-1. [Brice Lambson — Simple Template Engine for PowerShell](https://www.bricelam.net/2012/09/simple-template-engine-for-powershell.html)
-2. [MailChimp Email Blueprints](https://github.com/mailchimp/email-blueprints) (`base_boxed_basic_query.html`, adapted for `Templates/notificationEmail.html` and `Templates/reportEmail.html`)
-3. [Microsoft PowerShell — about_Signing](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_signing)
+- **[Member-Server & gMSA Deployment Guide](docs/deployment-gmsa.md):** Step-by-step setup for `EXAMPLE\svc-adpen$`, directory ACL hardening, X.509 private-key permissions, Event Log source registration, and Authenticode code signing.
+- **[Exchange Online RBAC for Applications Guide](docs/exchange-online-rbac.md):** Least-privilege `Application Mail.Send` (and `Application SMTP.SendAsApp`) scoping to `noreply-adpen@example.com` ahead of Exchange Online's January 2027 SMTP Basic Auth retirement.
+- **[Hybrid Microsoft Entra ID & NIST SP 800-63B-4 Guide](docs/hybrid-entra-and-nist.md):** Password Hash Synchronization caveats (`CloudPasswordPolicyForPasswordSyncedUsersEnabled`), Self-Service Password Reset (SSPR) Writeback, anti-phishing link-free vs. writeback modes, and S/MIME configuration.
+
+---
+
+## Local Development & Verification
+
+```powershell
+Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./tests/PSScriptAnalyzerSettings.psd1
+Invoke-Pester -Path ./tests
+```
+
+## Licence
+
+Released under the [MIT Licence](LICENSE).
